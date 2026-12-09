@@ -48,6 +48,10 @@ public class CloudAuthService {
     }
 
     public ObjectNode begin(JsonNode body) {
+        return begin(body, null);
+    }
+
+    public ObjectNode begin(JsonNode body, String requestOrigin) {
         String proof = body.path("codeChallenge").asText("");
         if (!proof.matches("[A-Za-z0-9_-]{43}")) throw error(400,"INVALID_PROOF","需要 S256 codeChallenge");
         boolean oauthConfigured = !clientId.isBlank() && !clientSecret.isBlank() && !callback.isBlank();
@@ -69,7 +73,7 @@ public class CloudAuthService {
         ObjectNode hint = object().put("accountId", hintAccountId).put("login", hintLogin)
                 .put("displayName", hintDisplayName).put("expiresAt", expires);
         localHints.put(id, hint);
-        String origin = resolveLocalBaseOrigin();
+        String origin = resolveLocalBaseOrigin(requestOrigin);
         return object().put("challengeId",id).put("expiresAt",expires).put("intervalMs",1000)
                 .put("authMode","local")
                 .put("authorizationUrl", origin + "/api/v2/auth/github/local-authorize?state=" + encode(state));
@@ -209,7 +213,19 @@ public class CloudAuthService {
                 + "</body></html>";
     }
 
-    private String resolveLocalBaseOrigin() {
+    private String resolveLocalBaseOrigin(String requestOrigin) {
+        if (requestOrigin != null && !requestOrigin.isBlank()) {
+            try {
+                URI uri = URI.create(requestOrigin.trim());
+                String scheme = uri.getScheme();
+                String authority = uri.getAuthority();
+                if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                        && authority != null
+                        && authority.matches("[A-Za-z0-9._:\\[\\]-]{1,128}")) {
+                    return scheme.toLowerCase(Locale.ROOT) + "://" + authority;
+                }
+            } catch (Exception ignored) {}
+        }
         if (callback != null && !callback.isBlank()) {
             try {
                 URI uri = URI.create(callback.trim());

@@ -1,6 +1,7 @@
 package com.happygit.server.cloud;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
@@ -16,7 +17,9 @@ public class CloudController {
     public CloudController(CloudAuthService auth,CloudIngestService ingest,CloudExportService exports,CloudLearningService learning,@Value("${happygit.cloud.admin-token}") String admin) {
         this.auth=auth;this.ingest=ingest;this.exports=exports;this.learning=learning;this.admin=admin;
     }
-    @PostMapping("/auth/github/begin") public Object begin(@RequestBody JsonNode body) { return auth.begin(body); }
+    @PostMapping("/auth/github/begin") public Object begin(@RequestBody JsonNode body, HttpServletRequest request) {
+        return auth.begin(body, resolveRequestOrigin(request));
+    }
     @PostMapping("/auth/github/poll") public Object poll(@RequestBody JsonNode body) { return auth.poll(body); }
     @GetMapping(value="/auth/github/callback",produces=MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> callback(@RequestParam(required=false) String state,@RequestParam(required=false) String code,@RequestParam(required=false) String error) {
@@ -67,6 +70,24 @@ public class CloudController {
     @PostMapping("/internal/learning/generations/{id}/publish") public Object publishPortrait(@RequestHeader(value="Authorization",required=false) String token,@PathVariable String id) { admin(token);return learning.publish(id); }
     private void admin(String token) {
         if (admin.length()<32||token==null||!MessageDigest.isEqual(("Bearer "+admin).getBytes(StandardCharsets.UTF_8),token.getBytes(StandardCharsets.UTF_8))) throw error(403,"ADMIN_REQUIRED","需要数据平台服务凭据");
+    }
+    private static String resolveRequestOrigin(HttpServletRequest request) {
+        if (request == null) return null;
+        String forwardedProto = request.getHeader("X-Forwarded-Proto");
+        String scheme = (forwardedProto != null && !forwardedProto.isBlank())
+                ? forwardedProto.split(",")[0].trim()
+                : request.getScheme();
+        scheme = "https".equalsIgnoreCase(scheme) ? "https" : "http";
+        String host = request.getHeader("Host");
+        if (host != null) host = host.trim();
+        if (host == null || host.isBlank()) {
+            String serverName = request.getServerName();
+            if (serverName == null || serverName.isBlank()) return null;
+            int port = request.getServerPort();
+            boolean defaultPort = ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443);
+            host = defaultPort ? serverName : serverName + ":" + port;
+        }
+        return host.matches("[A-Za-z0-9._:\\[\\]-]{1,128}") ? scheme + "://" + host : null;
     }
     @ExceptionHandler(CloudProblem.class) public ResponseEntity<?> problem(CloudProblem error) { return ResponseEntity.status(error.status).body(Map.of("code",error.code,"message",error.getMessage())); }
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)

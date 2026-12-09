@@ -13,7 +13,6 @@
       </header>
 
       <template v-if="items.length">
-        <p class="keyword-hint">气泡越大，关键词权重越高。点破气泡查看占比。</p>
         <ul class="keyword-cloud" aria-label="关键词气泡">
           <li v-for="(item, index) in items" :key="item.canonical" class="keyword-slot" :style="bubbleStyle(item, index)">
             <button type="button" class="keyword-bubble" :class="{ 'is-popped': popped.has(item.canonical) }"
@@ -30,7 +29,7 @@
             </div>
           </li>
         </ul>
-        <p class="keyword-note">来源：{{ method }}。占比按本窗展示词的总权重计算，不是推荐分数。</p>
+        <p class="keyword-note">来源：{{ method }}</p>
         <p class="sr-only" role="status" aria-atomic="true">{{ announcement }}</p>
       </template>
       <p v-else class="keyword-empty">公开项目信息较少，暂未提取到关键词。可到 GitHub 查看项目 README。</p>
@@ -134,7 +133,7 @@ onBeforeUnmount(() => dialog.value?.close())
   cursor: pointer;
 }
 .keyword-close:hover { background: var(--color-surface-raised); color: var(--color-text); }
-.keyword-hint, .keyword-note, .keyword-empty {
+.keyword-note, .keyword-empty {
   padding: .65rem 1.05rem;
   color: var(--color-text-muted);
   font-size: .8125rem;
@@ -155,7 +154,7 @@ onBeforeUnmount(() => dialog.value?.close())
   align-items: center;
   justify-content: center;
   gap: .35rem .65rem;
-  padding: .75rem .7rem .35rem;
+  padding: 1.1rem .7rem .35rem;
   /* 旋转描边和炸开的水滴不应撑出窄屏横向滚动条。 */
   overflow-x: clip;
   background: linear-gradient(to bottom, var(--color-surface), #f2f8fc);

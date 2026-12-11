@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Git 球面 K-Means 优化实验台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Happy Git 球面 K-Means 优化实验台</h1>
+          <p class="subtitle">对照 Hadoop MapReduce 基线与四项球面聚类优化的几何演化与计算开销</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="scenario-switch" role="group" aria-label="实验情景选择">
+          <button type="button" class="seg-btn active" data-scenario="spherical_benchmark" aria-pressed="true">
+            球面流形基准
+          </button>
+          <button type="button" class="seg-btn" data-scenario="happygit_real" aria-pressed="false">
+            Happy Git 真实画像
+          </button>
+        </div>
+        <button type="button" id="runCompareBtn" class="primary-btn">运行对比实验</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="control-rail" aria-label="实验参数面板">
+        <details class="parameter-panel" id="parameterPanel" open>
+          <summary>实验参数与预设</summary>
+          <div class="rail-content">
+            <section class="rail-section">
+              <h2>快速演示预设</h2>
+              <div class="preset-list">
+                <button type="button" class="preset-btn" data-preset="default">
+                  <span class="preset-title">标准六领域基准</span>
+                  <span class="preset-meta">900 样本，128 维，不均衡 0.65</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="skewed">
+                  <span class="preset-title">极端长尾压力场景</span>
+                  <span class="preset-meta">1200 样本，8 领域，不均衡 0.85</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="real">
+                  <span class="preset-title">Happy Git 8192 维实测</span>
+                  <span class="preset-meta">97 位真实开发者稀疏画像，K = 6</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="rail-section">
+              <h2>核心聚类参数</h2>
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramK">聚类中心数 K</label>
+                  <output id="paramKVal" class="mono">6</output>
+                </div>
+                <input id="paramK" type="range" min="2" max="12" step="1" value="6" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramPartitions">MapReduce 分区数 P</label>
+                  <output id="paramPartitionsVal" class="mono">8</output>
+                </div>
+                <input id="paramPartitions" type="range" min="2" max="16" step="1" value="8" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramMaxIter">最大迭代上限</label>
+                  <output id="paramMaxIterVal" class="mono">20</output>
+                </div>
+                <input id="paramMaxIter" type="range" min="5" max="40" step="1" value="20" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramSeed">随机种子</label>
+                  <button type="button" id="randomSeedBtn" class="text-btn">换一个种子</button>
+                </div>
+                <input id="paramSeed" type="number" class="num-input mono" value="20261103" />
+              </div>
+            </section>
+
+            <section class="rail-section" id="benchmarkParamsSection">
+              <h2>球面流形生成参数</h2>
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramSamples">样本规模 N</label>
+                  <output id="paramSamplesVal" class="mono">900</output>
+                </div>
+                <input id="paramSamples" type="range" min="200" max="2000" step="100" value="900" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramDim">向量维度 D</label>
+                  <output id="paramDimVal" class="mono">128</output>
+                </div>
+                <input id="paramDim" type="range" min="32" max="256" step="32" value="128" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramTrueK">真实领域数</label>
+                  <output id="paramTrueKVal" class="mono">6</output>
+                </div>
+                <input id="paramTrueK" type="range" min="3" max="10" step="1" value="6" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramImbalance">簇规模不均衡度</label>
+                  <output id="paramImbalanceVal" class="mono">0.65</output>
+                </div>
+                <input id="paramImbalance" type="range" min="0" max="0.9" step="0.05" value="0.65" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramConcentration">球面聚集紧密度</label>
+                  <output id="paramConcentrationVal" class="mono">18</output>
+                </div>
+                <input id="paramConcentration" type="range" min="6" max="40" step="2" value="18" />
+              </div>
+            </section>
+
+            <section class="rail-section">
+              <h2>优化模块独立开关</h2>
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input type="checkbox" id="optKmeansPP" checked />
+                  <span>
+                    <strong>贪心球面 K-Means++</strong>
+                    <small>按弦距离平方采样多候选，选全局余弦增益最大种子</small>
+                  </span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="optReseedEmpty" checked />
+                  <span>
+                    <strong>空簇最远离群点重播</strong>
+                    <small>消除成员归零的死中心，避免簇容量浪费</small>
+                  </span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="optElkan" checked />
+                  <span>
+                    <strong>Elkan 三角不等式剪枝</strong>
+                    <small>利用球面弦距离上下界跳过无效点积，分配结果严格等价</small>
+                  </span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="optCombiner" checked />
+                  <span>
+                    <strong>MapReduce Combiner 聚合</strong>
+                    <small>Mapper 本地先汇总簇部分和，大幅压缩 Shuffle 记录数</small>
+                  </span>
+                </label>
+              </div>
+            </section>
+
+            <div class="rail-footer" id="datasetSummary">
+              准备加载数据集信息
+            </div>
+          </div>
+        </details>
+      </aside>
+
+      <main class="main-stage">
+        <div id="statusBanner" class="status-banner hidden" role="alert"></div>
+
+        <section class="observatory" id="observatory" aria-label="球面流形并排可视化舞台">
+          <div class="stage-toolbar">
+            <div class="stage-heading">
+              <h2>球面聚类观测台</h2>
+              <span id="projectionMeta" class="meta-note">等待运行实验</span>
+            </div>
+
+            <div class="stage-controls">
+              <div class="view-toggle" role="group" aria-label="视图模式">
+                <button type="button" class="mini-seg active" data-view="3d" aria-pressed="true">3D 单位球面</button>
+                <button type="button" class="mini-seg" data-view="2d" aria-pressed="false">2D PCA 平面</button>
+              </div>
+              <label class="inline-check">
+                <input type="checkbox" id="showTrails" checked />
+                <span>中心轨迹</span>
+              </label>
+              <button type="button" id="resetOrbitBtn" class="ghost-btn">重置视角</button>
+            </div>
+          </div>
+
+          <div class="viewport-grid">
+            <figure class="viewport-pane">
+              <figcaption class="pane-header">
+                <div class="pane-title">
+                  <span class="swatch baseline"></span>
+                  <span>基线模型</span>
+                  <code class="algo-tag">spherical-kmeans-mr-1</code>
+                </div>
+                <span class="pane-round mono" id="baselineRound">第 0 轮</span>
+              </figcaption>
+              <div class="canvas-wrap">
+                <canvas id="baselineCanvas" role="img" aria-label="基线模型的样本分布与簇中心"></canvas>
+                <span class="point-focus" hidden></span>
+                <span class="pane-live mono" id="baselineLiveStat"></span>
+                <div class="canvas-hint marker-legend"><span>初始中心</span><span>当前中心</span></div>
+              </div>
+            </figure>
+
+            <figure class="viewport-pane">
+              <figcaption class="pane-header">
+                <div class="pane-title">
+                  <span class="swatch optimized"></span>
+                  <span>优化模型</span>
+                  <code class="algo-tag">optimized-skmeans</code>
+                </div>
+                <span class="pane-round mono" id="optimizedRound">第 0 轮</span>
+              </figcaption>
+              <div class="canvas-wrap">
+                <canvas id="optimizedCanvas" role="img" aria-label="优化模型的样本分布与簇中心"></canvas>
+                <span class="point-focus" hidden></span>
+                <span class="pane-live mono" id="optimizedLiveStat"></span>
+                <div class="canvas-hint" id="viewHint">拖动任一球面同步旋转，悬停查看样本</div>
+              </div>
+            </figure>
+          </div>
+
+          <div class="timeline-bar">
+            <button type="button" id="playIterBtn" class="ghost-btn" aria-pressed="false" disabled>播放演化</button>
+            <div class="scrubber-wrap">
+              <span class="scrubber-track" aria-hidden="true"><i></i><b></b></span>
+              <input id="iterSlider" type="range" min="0" max="1" step="1" value="0" aria-label="迭代轮次" disabled />
+            </div>
+            <div class="iter-readout mono" id="iterReadout">第 0 / 0 轮</div>
+            <select class="play-rate mono" id="playRate" aria-label="回放速度" title="回放速度">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="ledger-section" aria-label="核心对比指标表">
+          <div class="section-head">
+            <h2>核心质量与大数据开销对照</h2>
+            <span class="meta-note" id="ledgerMeta">同数据集、同随机种子严格对照</span>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>评估维度</th>
+                  <th class="num">基线 spherical-kmeans-mr-1</th>
+                  <th class="num">优化版 optimized-skmeans</th>
+                  <th class="num">相对变化</th>
+                  <th>工程与算法含义</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="analysis-section" aria-label="深度诊断面板">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" id="select-convergence" data-tab="convergence" role="tab" aria-controls="tab-convergence" aria-selected="true">收敛曲线与剪枝开销</button>
+            <button type="button" class="tab-btn" id="select-ablation" data-tab="ablation" role="tab" aria-controls="tab-ablation" aria-selected="false" tabindex="-1">四级消融实验</button>
+            <button type="button" class="tab-btn" id="select-stability" data-tab="stability" role="tab" aria-controls="tab-stability" aria-selected="false" tabindex="-1">多轮稳定性评测</button>
+            <button type="button" class="tab-btn" id="select-sweep" data-tab="sweep" role="tab" aria-controls="tab-sweep" aria-selected="false" tabindex="-1">K 值扫描与簇解剖</button>
+          </div>
+
+          <div class="tab-panel active" id="tab-convergence" role="tabpanel" aria-labelledby="select-convergence">
+            <div class="charts-two-col">
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>球面目标函数收敛轨迹（平均余弦相似度）</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot baseline"></i>基线</span>
+                    <span><i class="dot optimized"></i>优化版</span>
+                  </div>
+                </div>
+                <div id="cosineCurveChart" class="svg-host"></div>
+              </div>
+
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>逐轮分配点积计算量（Elkan 三角剪枝实测）</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot muted"></i>暴力全量 N×K</span>
+                    <span><i class="dot positive"></i>Elkan 实际计算</span>
+                  </div>
+                </div>
+                <div id="pruningBarChart" class="svg-host"></div>
+              </div>
+            </div>
+
+            <div class="shuffle-strip" id="shuffleStrip"></div>
+          </div>
+
+          <div class="tab-panel" id="tab-ablation" role="tabpanel" aria-labelledby="select-ablation">
+            <div class="panel-action-row">
+              <p class="panel-desc">在当前参数下按阶梯逐项开启四项优化，量化每一项改动对聚类质量、点积剪枝与 Shuffle 通信的边际贡献。</p>
+              <button type="button" id="runAblationBtn" class="ghost-btn">重新计算消融阶梯</button>
+            </div>
+            <div class="charts-two-col">
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>消融阶梯质量变化（平均余弦与轮廓系数）</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot optimized"></i>平均余弦</span>
+                    <span><i class="dot positive"></i>余弦轮廓系数</span>
+                  </div>
+                </div>
+                <div id="ablationChart" class="svg-host"></div>
+              </div>
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>消融阶梯明细表</h3>
+                </div>
+                <div class="table-scroll">
+                  <table class="compact-table">
+                    <thead>
+                      <tr>
+                        <th>阶段</th>
+                        <th class="num">平均余弦</th>
+                        <th class="num">轮廓系数</th>
+                        <th class="num" id="ablationAriHead">ARI</th>
+                        <th class="num">空簇</th>
+                        <th class="num">点积剪枝</th>
+                        <th class="num">Shuffle 减幅</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ablationBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-stability" role="tabpanel" aria-labelledby="select-stability">
+            <div class="panel-action-row">
+              <p class="panel-desc">固定当前数据集，在连续 8 个随机种子上配对运行基线与优化模型，检验均值、标准差与胜率，消除单次抽样的偶然性。</p>
+              <button type="button" id="runStabilityBtn" class="ghost-btn">重新执行 8 轮稳定性测试</button>
+            </div>
+            <div class="charts-two-col">
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>8 轮连续种子平均余弦逐轮对照</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot baseline"></i>基线</span>
+                    <span><i class="dot optimized"></i>优化版</span>
+                  </div>
+                </div>
+                <div id="stabilityCosChart" class="svg-host"></div>
+              </div>
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>多轮统计汇总（均值 ± 标准差）</h3>
+                  <span id="stabilityWinBadge" class="meta-note mono"></span>
+                </div>
+                <div class="table-scroll">
+                  <table class="compact-table">
+                    <thead>
+                      <tr>
+                        <th>统计指标</th>
+                        <th class="num">基线均值 ± 标准差</th>
+                        <th class="num">优化均值 ± 标准差</th>
+                        <th class="num">优化胜率</th>
+                      </tr>
+                    </thead>
+                    <tbody id="stabilityBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-sweep" role="tabpanel" aria-labelledby="select-sweep">
+            <div class="panel-action-row">
+              <p class="panel-desc">扫描 K = 2 到 10 的轮廓系数与平均余弦走势，辅助选定聚类数；下方并列展示当前 K 下各聚类中心的规模与特征标签。</p>
+              <button type="button" id="runSweepBtn" class="ghost-btn">执行 K = 2..10 扫描</button>
+            </div>
+
+            <div class="charts-two-col">
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>K 值余弦轮廓系数对比</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot baseline"></i>基线</span>
+                    <span><i class="dot optimized"></i>优化版</span>
+                  </div>
+                </div>
+                <div id="sweepSilChart" class="svg-host"></div>
+              </div>
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>K 值平均余弦相似度（肘部曲线）</h3>
+                  <div class="legend-inline">
+                    <span><i class="dot baseline"></i>基线</span>
+                    <span><i class="dot optimized"></i>优化版</span>
+                  </div>
+                </div>
+                <div id="sweepCosChart" class="svg-host"></div>
+              </div>
+            </div>
+
+            <div class="cluster-anatomy-grid">
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>基线簇分布与高频特征标签</h3>
+                </div>
+                <div id="baselineClusters" class="cluster-list"></div>
+              </div>
+              <div class="chart-box">
+                <div class="chart-head">
+                  <h3>优化版簇分布与高频特征标签</h3>
+                </div>
+                <div id="optimizedClusters" class="cluster-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="canvasTooltip" class="canvas-tooltip" role="tooltip" hidden>
+    <strong class="mono"></strong>
+    <div class="tt-cluster"></div>
+    <div class="tt-domain"></div>
+    <div class="tt-tags"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

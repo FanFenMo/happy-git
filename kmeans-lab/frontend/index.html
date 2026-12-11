@@ -29,159 +29,43 @@
             Happy Git 真实画像
           </button>
         </div>
-        <button type="button" id="runCompareBtn" class="primary-btn">运行对比实验</button>
+        <button type="button" id="toggleConfigBtn" class="config-nav-btn" aria-controls="configView" aria-expanded="false">
+          <svg class="nav-icon icon-sliders" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 4h3M9 4h5M2 8h7M13 8h1M2 12h4M10 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="7" cy="4" r="1.75" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="11" cy="8" r="1.75" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="8" cy="12" r="1.75" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <svg class="nav-icon icon-back" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="toggleConfigLabel">参数配置</span>
+          <span id="configDirtyDot" class="dirty-dot" hidden aria-label="存在未应用的参数修改"></span>
+        </button>
+        <button type="button" id="runCompareBtn" form="configForm" class="primary-btn">运行对比实验</button>
       </div>
     </header>
 
     <div class="workspace">
-      <aside class="control-rail" aria-label="实验参数面板">
-        <details class="parameter-panel" id="parameterPanel" open>
-          <summary>实验参数与预设</summary>
-          <div class="rail-content">
-            <section class="rail-section">
-              <h2>快速演示预设</h2>
-              <div class="preset-list">
-                <button type="button" class="preset-btn" data-preset="default">
-                  <span class="preset-title">标准六领域基准</span>
-                  <span class="preset-meta">900 样本，128 维，不均衡 0.65</span>
-                </button>
-                <button type="button" class="preset-btn" data-preset="skewed">
-                  <span class="preset-title">极端长尾压力场景</span>
-                  <span class="preset-meta">1200 样本，8 领域，不均衡 0.85</span>
-                </button>
-                <button type="button" class="preset-btn" data-preset="real">
-                  <span class="preset-title">Happy Git 8192 维实测</span>
-                  <span class="preset-meta">97 位真实开发者稀疏画像，K = 6</span>
-                </button>
-              </div>
-            </section>
+      <div id="statusBanner" class="status-banner hidden" role="alert"></div>
 
-            <section class="rail-section">
-              <h2>核心聚类参数</h2>
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramK">聚类中心数 K</label>
-                  <output id="paramKVal" class="mono">6</output>
-                </div>
-                <input id="paramK" type="range" min="2" max="12" step="1" value="6" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramPartitions">MapReduce 分区数 P</label>
-                  <output id="paramPartitionsVal" class="mono">8</output>
-                </div>
-                <input id="paramPartitions" type="range" min="2" max="16" step="1" value="8" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramMaxIter">最大迭代上限</label>
-                  <output id="paramMaxIterVal" class="mono">20</output>
-                </div>
-                <input id="paramMaxIter" type="range" min="5" max="40" step="1" value="20" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramSeed">随机种子</label>
-                  <button type="button" id="randomSeedBtn" class="text-btn">换一个种子</button>
-                </div>
-                <input id="paramSeed" type="number" class="num-input mono" value="20261103" />
-              </div>
-            </section>
-
-            <section class="rail-section" id="benchmarkParamsSection">
-              <h2>球面流形生成参数</h2>
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramSamples">样本规模 N</label>
-                  <output id="paramSamplesVal" class="mono">900</output>
-                </div>
-                <input id="paramSamples" type="range" min="200" max="2000" step="100" value="900" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramDim">向量维度 D</label>
-                  <output id="paramDimVal" class="mono">128</output>
-                </div>
-                <input id="paramDim" type="range" min="32" max="256" step="32" value="128" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramTrueK">真实领域数</label>
-                  <output id="paramTrueKVal" class="mono">6</output>
-                </div>
-                <input id="paramTrueK" type="range" min="3" max="10" step="1" value="6" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramImbalance">簇规模不均衡度</label>
-                  <output id="paramImbalanceVal" class="mono">0.65</output>
-                </div>
-                <input id="paramImbalance" type="range" min="0" max="0.9" step="0.05" value="0.65" />
-              </div>
-
-              <div class="field">
-                <div class="field-head">
-                  <label for="paramConcentration">球面聚集紧密度</label>
-                  <output id="paramConcentrationVal" class="mono">18</output>
-                </div>
-                <input id="paramConcentration" type="range" min="6" max="40" step="2" value="18" />
-              </div>
-            </section>
-
-            <section class="rail-section">
-              <h2>优化模块独立开关</h2>
-              <div class="toggle-list">
-                <label class="toggle-item">
-                  <input type="checkbox" id="optKmeansPP" checked />
-                  <span>
-                    <strong>贪心球面 K-Means++</strong>
-                    <small>按弦距离平方采样多候选，选全局余弦增益最大种子</small>
-                  </span>
-                </label>
-                <label class="toggle-item">
-                  <input type="checkbox" id="optReseedEmpty" checked />
-                  <span>
-                    <strong>空簇最远离群点重播</strong>
-                    <small>消除成员归零的死中心，避免簇容量浪费</small>
-                  </span>
-                </label>
-                <label class="toggle-item">
-                  <input type="checkbox" id="optElkan" checked />
-                  <span>
-                    <strong>Elkan 三角不等式剪枝</strong>
-                    <small>利用球面弦距离上下界跳过无效点积，分配结果严格等价</small>
-                  </span>
-                </label>
-                <label class="toggle-item">
-                  <input type="checkbox" id="optCombiner" checked />
-                  <span>
-                    <strong>MapReduce Combiner 聚合</strong>
-                    <small>Mapper 本地先汇总簇部分和，大幅压缩 Shuffle 记录数</small>
-                  </span>
-                </label>
-              </div>
-            </section>
-
-            <div class="rail-footer" id="datasetSummary">
-              准备加载数据集信息
-            </div>
+      <!-- ==================== Page 1: Full-Width Observatory ==================== -->
+      <main id="observatoryView" class="main-stage page-view">
+        <section class="config-strip" aria-label="当前实验参数摘要">
+          <div class="config-strip-main">
+            <span class="config-strip-label">当前参数</span>
+            <div id="activeConfigChips" class="config-chip-list mono"></div>
+            <span id="stripDraftBadge" class="draft-badge" hidden>参数页有未应用修改</span>
           </div>
-        </details>
-      </aside>
-
-      <main class="main-stage">
-        <div id="statusBanner" class="status-banner hidden" role="alert"></div>
+          <button type="button" id="openConfigFromStripBtn" class="ghost-btn config-strip-btn">
+            调整参数 →
+          </button>
+        </section>
 
         <section class="observatory" id="observatory" aria-label="球面流形并排可视化舞台">
           <div class="stage-toolbar">
             <div class="stage-heading">
-              <h2>球面聚类观测台</h2>
+              <h2 id="observatoryHeading" tabindex="-1">球面聚类观测台</h2>
               <span id="projectionMeta" class="meta-note">等待运行实验</span>
             </div>
 
@@ -348,13 +232,13 @@
 
           <div class="tab-panel" id="tab-stability" role="tabpanel" aria-labelledby="select-stability">
             <div class="panel-action-row">
-              <p class="panel-desc">固定当前数据集，在连续 8 个随机种子上配对运行基线与优化模型，检验均值、标准差与胜率，消除单次抽样的偶然性。</p>
+              <p class="panel-desc" id="stabilityDesc">固定当前数据集，在连续 8 个随机种子上配对运行基线与优化模型，检验均值、标准差与胜率，消除单次抽样的偶然性。</p>
               <button type="button" id="runStabilityBtn" class="ghost-btn">重新执行 8 轮稳定性测试</button>
             </div>
             <div class="charts-two-col">
               <div class="chart-box">
                 <div class="chart-head">
-                  <h3>8 轮连续种子平均余弦逐轮对照</h3>
+                  <h3 id="stabilityChartTitle">8 轮连续种子平均余弦逐轮对照</h3>
                   <div class="legend-inline">
                     <span><i class="dot baseline"></i>基线</span>
                     <span><i class="dot optimized"></i>优化版</span>
@@ -386,7 +270,7 @@
 
           <div class="tab-panel" id="tab-sweep" role="tabpanel" aria-labelledby="select-sweep">
             <div class="panel-action-row">
-              <p class="panel-desc">扫描 K = 2 到 10 的轮廓系数与平均余弦走势，辅助选定聚类数；下方并列展示当前 K 下各聚类中心的规模与特征标签。</p>
+              <p class="panel-desc" id="sweepDesc">扫描 K = 2 到 10 的轮廓系数与平均余弦走势，辅助选定聚类数；下方并列展示当前 K 下各聚类中心的规模与特征标签。</p>
               <button type="button" id="runSweepBtn" class="ghost-btn">执行 K = 2..10 扫描</button>
             </div>
 
@@ -430,6 +314,266 @@
           </div>
         </section>
       </main>
+
+      <!-- ==================== Page 2: Dedicated 17-Parameter Configuration Page ==================== -->
+      <section id="configView" class="config-stage page-view" hidden aria-labelledby="configPageTitle">
+        <div class="config-page-head">
+          <div class="config-head-copy">
+            <div class="config-head-title-row">
+              <h2 id="configPageTitle" tabindex="-1">实验参数配置</h2>
+              <span id="configScenarioBadge" class="scenario-pill">球面流形基准</span>
+              <span class="count-pill mono">共 17 项参数</span>
+            </div>
+            <p class="meta-note">集中调整聚类核心、四项优化开关、球面流形生成与深度诊断参数；调整完毕点击右上角「应用并运行实验」即可生效。</p>
+          </div>
+          <div class="config-head-actions">
+            <span id="configDirtyStatus" class="status-pill">当前表单与观测台一致</span>
+            <button type="button" id="discardConfigBtn" class="ghost-btn" hidden>放弃修改</button>
+            <button type="button" id="resetDefaultsBtn" class="ghost-btn">恢复默认</button>
+          </div>
+        </div>
+
+        <form id="configForm" class="config-form" aria-labelledby="configPageTitle" novalidate>
+          <!-- Quick Presets -->
+          <section class="config-presets-card" aria-label="快速实验预设">
+            <div class="config-card-head">
+              <div>
+                <h3>快速演示预设</h3>
+                <p class="card-sub">一键载入典型参数组合到下方表单，可继续微调后点击“应用并运行实验”</p>
+              </div>
+              <span id="presetStatusNote" class="meta-note">当前匹配：标准六领域基准</span>
+            </div>
+            <div class="preset-grid">
+              <button type="button" class="preset-btn" data-preset="default">
+                <span class="preset-title">标准六领域基准</span>
+                <span class="preset-meta">N=900 · D=128 · K=6 · 不均衡 0.65 · P=8</span>
+              </button>
+              <button type="button" class="preset-btn" data-preset="skewed">
+                <span class="preset-title">极端长尾压力场景</span>
+                <span class="preset-meta">N=1200 · D=160 · K=8 · 不均衡 0.85 · 紧密度 16</span>
+              </button>
+              <button type="button" class="preset-btn" data-preset="real">
+                <span class="preset-title">Happy Git 8192 维实测</span>
+                <span class="preset-meta">97 位真实开发者稀疏画像 · K=6 · P=4</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 2x2 Grid of 4 Parameter Groups (5 + 4 + 5 + 3 = 17 parameters) -->
+          <div class="config-grid">
+            <!-- Group 1: Core Clustering & MapReduce (5 params) -->
+            <fieldset class="config-card">
+              <legend class="config-legend">
+                <span>核心聚类与分布式参数</span>
+                <span class="legend-count mono">5 项</span>
+              </legend>
+              <p class="card-sub">同时作用于基线模型与优化模型，决定聚类规模、分区粒度与收敛精度。</p>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramK">聚类中心数 K</label>
+                  <output id="paramKVal" class="mono" for="paramK">6</output>
+                </div>
+                <input id="paramK" name="k" type="range" min="2" max="16" step="1" value="6" aria-describedby="hintK" />
+                <div id="hintK" class="field-hint">范围 2–16（与后端上限一致）</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramPartitions">MapReduce 分区数 P</label>
+                  <output id="paramPartitionsVal" class="mono" for="paramPartitions">8</output>
+                </div>
+                <input id="paramPartitions" name="partitions" type="range" min="1" max="32" step="1" value="8" aria-describedby="hintPartitions" />
+                <div id="hintPartitions" class="field-hint">范围 1–32，影响 Combiner 分区局部聚合后的 Shuffle 压缩率</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramMaxIter">最大迭代上限</label>
+                  <output id="paramMaxIterVal" class="mono" for="paramMaxIter">20</output>
+                </div>
+                <input id="paramMaxIter" name="maxIterations" type="range" min="1" max="50" step="1" value="20" aria-describedby="hintMaxIter" />
+                <div id="hintMaxIter" class="field-hint">范围 1–50 轮，未达收敛容差时按此上限停止</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramTolerance">收敛容差（最大余弦变化）</label>
+                  <span class="mono field-unit">(0, 1]</span>
+                </div>
+                <div class="tol-chips" role="group" aria-label="常用收敛容差快捷值">
+                  <button type="button" class="chip-btn mono" data-tol="1e-3">1e-3</button>
+                  <button type="button" class="chip-btn mono" data-tol="1e-4">1e-4</button>
+                  <button type="button" class="chip-btn mono active" data-tol="1e-5">1e-5</button>
+                  <button type="button" class="chip-btn mono" data-tol="1e-6">1e-6</button>
+                  <button type="button" class="chip-btn mono" data-tol="1e-7">1e-7</button>
+                </div>
+                <input id="paramTolerance" name="tolerance" type="text" inputmode="decimal" class="num-input mono" value="1e-5" required autocomplete="off" spellcheck="false" aria-describedby="hintTolerance" data-error="errorTolerance" />
+                <div id="hintTolerance" class="field-hint">所有簇中心最大余弦漂移 ≤ 该值即判定收敛，支持科学计数法（如 1e-5）</div>
+                <div id="errorTolerance" class="field-error" hidden>请输入大于 0 且不超过 1 的合法数值（例如 1e-5 或 0.0001）。</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramSeed">随机种子</label>
+                  <button type="button" id="randomSeedBtn" class="text-btn">随机换一个</button>
+                </div>
+                <input id="paramSeed" name="seed" type="number" step="1" class="num-input mono" value="20261103" required autocomplete="off" aria-describedby="hintSeed" data-error="errorSeed" />
+                <div id="hintSeed" class="field-hint">同时控制合成流形生成、基线哈希抽样与 K-Means++ 采样，保证可复现</div>
+                <div id="errorSeed" class="field-error" hidden>请输入有效的整数随机种子。</div>
+              </div>
+            </fieldset>
+
+            <!-- Group 2: 4 Core Optimizations (4 params) -->
+            <fieldset class="config-card">
+              <legend class="config-legend">
+                <span>四项核心优化独立开关</span>
+                <span class="legend-actions">
+                  <button type="button" id="enableAllOptsBtn" class="text-btn">全开</button>
+                  <span aria-hidden="true">·</span>
+                  <button type="button" id="disableAllOptsBtn" class="text-btn">全关</button>
+                  <span class="legend-count mono">4 项</span>
+                </span>
+              </legend>
+              <p class="card-sub">自由组合优化策略，与原版 Hadoop MapReduce 基线（全部关闭）进行对照实验。</p>
+
+              <div class="toggle-grid">
+                <label class="toggle-card">
+                  <input type="checkbox" id="optKmeansPP" name="kmeansPlusPlus" checked />
+                  <span>
+                    <strong>贪心球面 K-Means++ 初始化</strong>
+                    <small>按球面弦距离平方 D²(x)=2(1-max x·c) 采样多候选并取全局余弦增益最大者，规避离群点并覆盖长尾小簇。</small>
+                  </span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="optReseedEmpty" name="reseedEmpty" checked />
+                  <span>
+                    <strong>空簇最远离群点重播种</strong>
+                    <small>替代原版静态保留旧中心策略，当出现成员归零的死中心时，重分配与所属中心最远的样本以消除空簇。</small>
+                  </span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="optElkan" name="elkanPruning" checked />
+                  <span>
+                    <strong>球面 Elkan 三角不等式剪枝</strong>
+                    <small>维护单位球面弦距离上下界与中心半距，跳过无效点积计算，同时保证每轮分配结果与暴力全量严格等价。</small>
+                  </span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="optCombiner" name="combinerAggregation" checked />
+                  <span>
+                    <strong>MapReduce Combiner 局部聚合</strong>
+                    <small>按分区在 Mapper 端预先汇总非空簇的部分和与局部计数再发往 Reducer，显著压缩 Shuffle 记录数与流量。</small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Group 3: Spherical Benchmark Generator (5 params) -->
+            <fieldset class="config-card" id="benchmarkParamsSection">
+              <legend class="config-legend">
+                <span>球面流形合成数据参数</span>
+                <span class="legend-count mono">5 项</span>
+              </legend>
+              <p class="card-sub">控制合成开发者画像的样本规模、特征维度与簇分布形态（仅在“球面流形基准”情景下生效）。</p>
+
+              <div id="realScenarioNotice" class="scenario-notice" hidden>
+                当前已选 <strong>Happy Git 真实画像</strong>（固定 97 条 8192 维双机 YARN 导出画像），以下 5 项合成流形参数暂不生效；如需调整，请在顶部切换回「球面流形基准」。
+              </div>
+
+              <div class="benchmark-fields" id="benchmarkFieldsBody">
+                <div class="field">
+                  <div class="field-head">
+                    <label for="paramSamples">样本规模 N</label>
+                    <output id="paramSamplesVal" class="mono" for="paramSamples">900</output>
+                  </div>
+                  <input id="paramSamples" name="nSamples" type="range" min="60" max="2500" step="20" value="900" aria-describedby="hintSamples" />
+                  <div id="hintSamples" class="field-hint">范围 60–2500（样本越大，Elkan 剪枝与 Shuffle 压缩收益越明显）</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="paramDim">向量维度 D</label>
+                    <output id="paramDimVal" class="mono" for="paramDim">128</output>
+                  </div>
+                  <input id="paramDim" name="dimension" type="range" min="32" max="512" step="16" value="128" aria-describedby="hintDim" />
+                  <div id="hintDim" class="field-hint">范围 32–512 维，自动映射技术领域标签空间</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="paramTrueK">真实领域数</label>
+                    <output id="paramTrueKVal" class="mono" for="paramTrueK">6</output>
+                  </div>
+                  <input id="paramTrueK" name="trueK" type="range" min="2" max="10" step="1" value="6" aria-describedby="hintTrueK" />
+                  <div id="hintTrueK" class="field-hint">范围 2–10 个真实技术领域真值，用于计算 ARI / NMI 外部指标</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="paramImbalance">簇规模不均衡度</label>
+                    <output id="paramImbalanceVal" class="mono" for="paramImbalance">0.65</output>
+                  </div>
+                  <input id="paramImbalance" name="imbalance" type="range" min="0" max="0.9" step="0.05" value="0.65" aria-describedby="hintImbalance" />
+                  <div id="hintImbalance" class="field-hint">范围 0–0.9，越大代表头部大簇与长尾小簇悬殊越明显</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="paramConcentration">球面聚集紧密度</label>
+                    <output id="paramConcentrationVal" class="mono" for="paramConcentration">18</output>
+                  </div>
+                  <input id="paramConcentration" name="concentration" type="range" min="4" max="50" step="2" value="18" aria-describedby="hintConcentration" />
+                  <div id="hintConcentration" class="field-hint">范围 4–50，越小噪声越大、簇间边界越模糊</div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Group 4: Diagnostics Parameters (3 params) -->
+            <fieldset class="config-card">
+              <legend class="config-legend">
+                <span>深度诊断评测参数</span>
+                <span class="legend-count mono">3 项</span>
+              </legend>
+              <p class="card-sub">控制观测台下方“多轮稳定性评测”与“K 值扫描”面板的评测规模与扫描区间。</p>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramTrials">稳定性评测种子轮数</label>
+                  <output id="paramTrialsVal" class="mono" for="paramTrials">8</output>
+                </div>
+                <input id="paramTrials" name="trials" type="range" min="2" max="20" step="1" value="8" aria-describedby="hintTrials" />
+                <div id="hintTrials" class="field-hint">范围 2–20 轮，按起始种子连续递增配对评测基线与优化版胜率</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramKMin">K 值扫描起始值 kMin</label>
+                  <output id="paramKMinVal" class="mono" for="paramKMin">2</output>
+                </div>
+                <input id="paramKMin" name="kMin" type="range" min="2" max="16" step="1" value="2" aria-describedby="hintKRange" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="paramKMax">K 值扫描终止值 kMax</label>
+                  <output id="paramKMaxVal" class="mono" for="paramKMax">10</output>
+                </div>
+                <input id="paramKMax" name="kMax" type="range" min="2" max="16" step="1" value="10" aria-describedby="hintKRange" data-error="errorKRange" />
+                <div id="hintKRange" class="field-hint mono">当前将扫描 K = 2..10（共 9 个候选取值）</div>
+                <div id="errorKRange" class="field-error" hidden>终止值 kMax 必须大于或等于起始值 kMin。</div>
+              </div>
+
+              <div class="config-info-box" id="datasetSummary">
+                准备加载数据集信息
+              </div>
+            </fieldset>
+          </div>
+        </form>
+      </section>
     </div>
   </div>
 
@@ -439,6 +583,8 @@
     <div class="tt-domain"></div>
     <div class="tt-tags"></div>
   </div>
+
+  <div id="srAnnouncer" class="visually-hidden" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>
 </body>
